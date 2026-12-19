@@ -25,6 +25,11 @@ static var _pre := {}       # path -> {"id": task id, "r": decode result}: backg
 static var _use := {}       # image path -> msec of last use; character id -> msec of last use (for trim())
 
 
+## Web builds read res:// straight out of the pack; desktop reads the loose file next to the project.
+static func _abs(p: String) -> String:
+	return p if OS.has_feature("web") else ProjectSettings.globalize_path(p)
+
+
 static func headless() -> bool:
 	return DisplayServer.get_name() == "headless"
 
@@ -84,7 +89,9 @@ static func _src_path(path: String) -> String:
 ## {"img","sil"(optional white-RGB copy, same alpha),"rect","front"(optional)}.
 static func _prep(path: String, baked: bool, want_sil := false, want_front := false, sil_only := false) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
-	var img := Image.load_from_file(ProjectSettings.globalize_path(_src_path(path)))
+	var img := Image.load_from_file(_abs(_src_path(path)))
+	if OS.get_environment("EG_ASSETLOG") != "":
+		print("ASSET ", _src_path(path))
 	_tick("decode", t0)
 	if img == null or img.is_empty():
 		return {}

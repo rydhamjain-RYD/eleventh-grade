@@ -88,6 +88,8 @@ func _on_event(name: String, _d: Dictionary) -> void:
 
 # ---------- loading ----------
 func load_audio(path: String) -> AudioStream:
+	if OS.get_environment("EG_ASSETLOG") != "":
+		print("ASSET ", path if path.begins_with("res://") else AUDIO + path)
 	var full := path if path.begins_with("res://") else AUDIO + path
 	match full.get_extension().to_lower():
 		"wav": return _wav(full)

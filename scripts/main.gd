@@ -26,8 +26,16 @@ func _ready() -> void:
 		Game.mode = "story"
 		Game.state["step"] = int(c["step"])
 		Game.run_step()
+	elif OS.has_feature("web"):  # browser demo: only the tutorial + first story fight are packed, so loop those
+		Game.mode = "free"
+		_web_demo(0)
 	elif ResourceLoader.exists(Game.TITLE):
 		Game.goto(Game.TITLE)
 	else:
 		Game.mode = "free"
 		Game.goto(Game.ARENA, {"config": {"team0": ["dummy", "dummy"], "team1": ["dummy", "dummy"]}})
+
+
+func _web_demo(i: int) -> void:
+	var order := ["tutorial", "act1_bunty"]
+	Game.goto(Game.ARENA, {"fight": order[i % order.size()], "on_done": func(_won): _web_demo(i + 1)})
