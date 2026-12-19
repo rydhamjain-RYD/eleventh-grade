@@ -26,7 +26,7 @@ func _ready() -> void:
 		Game.mode = "story"
 		Game.state["step"] = int(c["step"])
 		Game.run_step()
-	elif OS.has_feature("web"):  # browser demo: only the tutorial + first story fight are packed, so loop those
+	elif OS.has_feature("web") or OS.has_feature("android"):  # browser / phone demo: only the tutorial + first story fight are packed, so loop those
 		Game.mode = "free"
 		_web_demo(0)
 	elif ResourceLoader.exists(Game.TITLE):

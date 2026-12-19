@@ -1,0 +1,3 @@
+On-screen control art: "Simple Mobile Joystick Pack - FREE [PNG]" by Romain Melas
+https://rmeldev.itch.io/mobile-joystick-v1
+License: CC0 1.0 (public domain). Files renamed: stick_bg.png, stick_handle.png, button.png.

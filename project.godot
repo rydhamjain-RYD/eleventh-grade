@@ -3,6 +3,7 @@ config_version=5
 [application]
 config/name="Eleventh Grade"
 run/main_scene="res://main.tscn"
+config/icon="res://icon.svg"
 
 [autoload]
 Game="*res://scripts/autoload/game.gd"
@@ -30,8 +31,10 @@ common/physics_interpolation=true
 
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method.web="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
 renderer/rendering_method="mobile"
 textures/canvas_textures/default_texture_filter=1
+textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_2d=2
 
 [debug]

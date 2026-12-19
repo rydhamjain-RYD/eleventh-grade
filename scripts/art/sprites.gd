@@ -27,7 +27,7 @@ static var _use := {}       # image path -> msec of last use; character id -> ms
 
 ## Web builds read res:// straight out of the pack; desktop reads the loose file next to the project.
 static func _abs(p: String) -> String:
-	return p if OS.has_feature("web") else ProjectSettings.globalize_path(p)
+	return p if OS.has_feature("web") or OS.has_feature("android") else ProjectSettings.globalize_path(p)
 
 
 static func headless() -> bool:
