@@ -29,3 +29,9 @@ git-ignored so keys are not pushed; copy it into any build you give to testers.
 ## Force-test it
 
 `godot --path . -- --telemetrytest` runs telemetry even in a dev run.
+
+## Ratings and feedback
+After a player's first fight (and then every 4th) the game shows "How was the game?": a 1-5 rating, optional name and
+a comment (max 400 characters). It is stored as an event `feedback` with `rating` and `comment`.
+`player_summary` shows per player: name, sessions, total play seconds, fights, average rating and all comments.
+Test the form without playing: `godot --path . -- --telemetrytest --feedbacktest`.

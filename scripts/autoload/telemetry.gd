@@ -18,6 +18,8 @@ var player_name := ""
 var session_id := ""
 var _t0 := 0.0
 var _ask_layer: CanvasLayer
+var _fb_layer: CanvasLayer
+var _fights_done := 0
 
 
 func _ready() -> void:
@@ -77,6 +79,8 @@ func _start() -> void:
 	t.timeout.connect(func(): send("heartbeat"))
 	add_child(t)
 	send("session_start")
+	if Game.cli.has("feedbacktest"):  ## dev flag: pop the feedback form after 3 s
+		get_tree().create_timer(3.0, true, false, true).timeout.connect(_ask_feedback.bind("test"))
 
 
 func _on_node_added(n: Node) -> void:
@@ -95,6 +99,97 @@ func _on_fight(won: bool, stats: Dictionary, fight_id: String) -> void:
 		"fight_seconds": float(stats.get("time", 0.0)),
 		"dmg_dealt": int(stats.get("dmg_dealt", 0)), "dmg_taken": int(stats.get("dmg_taken", 0)),
 	})
+	_fights_done += 1
+	if _fights_done == 1 or _fights_done % 4 == 0:  # after the first fight, then every 4th
+		get_tree().create_timer(2.0, true, false, true).timeout.connect(_ask_feedback.bind(fight_id))
+
+
+func _ask_feedback(fight_id: String) -> void:
+	if _fb_layer != null and is_instance_valid(_fb_layer):
+		return
+	var was_paused := get_tree().paused
+	get_tree().paused = true
+	_fb_layer = CanvasLayer.new()
+	_fb_layer.layer = 101
+	add_child(_fb_layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.85)
+	dim.size = Vector2(640, 360)
+	_fb_layer.add_child(dim)
+	var title := Label.new()
+	title.text = "HOW WAS THE GAME?"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 16)
+	title.size = Vector2(600, 24)
+	title.position = Vector2(20, 22)
+	_fb_layer.add_child(title)
+	var rating := {"v": 0}
+	var stars: Array = []
+	for i in 5:
+		var b := Button.new()
+		b.text = str(i + 1)
+		b.toggle_mode = true
+		b.size = Vector2(44, 40)
+		b.position = Vector2(160 + i * 56, 62)
+		b.add_theme_font_size_override("font_size", 18)
+		_fb_layer.add_child(b)
+		stars.append(b)
+		b.pressed.connect(func():
+			rating["v"] = i + 1
+			for j in stars.size():
+				stars[j].button_pressed = j <= i)
+	var hint := Label.new()
+	hint.text = "1 = poor    5 = great"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 11)
+	hint.size = Vector2(600, 16)
+	hint.position = Vector2(20, 106)
+	_fb_layer.add_child(hint)
+	var name_edit := LineEdit.new()
+	name_edit.text = player_name
+	name_edit.placeholder_text = "Your name (optional)"
+	name_edit.max_length = 20
+	name_edit.size = Vector2(300, 30)
+	name_edit.position = Vector2(170, 132)
+	_fb_layer.add_child(name_edit)
+	var edit := LineEdit.new()
+	edit.placeholder_text = "Feedback: fun, confusing, broken?"
+	edit.max_length = 400
+	edit.size = Vector2(300, 30)
+	edit.position = Vector2(170, 172)
+	_fb_layer.add_child(edit)
+	var send_b := Button.new()
+	send_b.text = "Send feedback"
+	send_b.size = Vector2(140, 34)
+	send_b.position = Vector2(170, 222)
+	_fb_layer.add_child(send_b)
+	var skip := Button.new()
+	skip.text = "Skip"
+	skip.size = Vector2(140, 34)
+	skip.position = Vector2(330, 222)
+	_fb_layer.add_child(skip)
+	var note := Label.new()
+	note.text = "Pick a rating from 1 to 5 first"
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.add_theme_font_size_override("font_size", 11)
+	note.size = Vector2(600, 16)
+	note.position = Vector2(20, 266)
+	note.visible = false
+	_fb_layer.add_child(note)
+	var close := func():
+		_fb_layer.queue_free()
+		get_tree().paused = was_paused
+	send_b.pressed.connect(func():
+		if int(rating["v"]) == 0:
+			note.visible = true
+			return
+		var nm := name_edit.text.strip_edges()
+		if nm != "":
+			player_name = nm
+			_save_prefs(true)
+		send("feedback", {"fight": fight_id, "rating": int(rating["v"]), "comment": edit.text.strip_edges(), "player_name": player_name})
+		close.call())
+	skip.pressed.connect(close)
 
 
 func send(event: String, extra := {}) -> void:
