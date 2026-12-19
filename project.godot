@@ -9,6 +9,7 @@ Game="*res://scripts/autoload/game.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
 Music="*res://scripts/autoload/music.gd"
 Post="*res://scripts/autoload/post.gd"
+Telemetry="*res://scripts/autoload/telemetry.gd"
 
 [display]
 window/size/viewport_width=640

@@ -12,3 +12,6 @@ trailer/assets/footage/
 trailer/renders/
 trailer/node_modules/
 trailer/.hyperframes/
+
+# Supabase keys for telemetry (copy telemetry.example.cfg)
+scripts/autoload/telemetry.cfg
