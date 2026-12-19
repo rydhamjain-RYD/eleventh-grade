@@ -22,6 +22,10 @@ create table if not exists public.play_events (
 
 alter table public.play_events enable row level security;
 
+-- Projects created without "grant API access to new tables" need this explicit permission.
+grant usage on schema public to anon;
+grant insert on public.play_events to anon;
+
 -- The game (anon key) may only INSERT. Nobody can read or change rows with that key.
 create policy "game can insert play events" on public.play_events
   for insert to anon with check (true);
