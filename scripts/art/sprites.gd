@@ -30,6 +30,25 @@ static func _abs(p: String) -> String:
 	return p if OS.has_feature("web") or OS.has_feature("android") else ProjectSettings.globalize_path(p)
 
 
+## Desktop: decode the loose file by extension. Web/Android: read the packed bytes and sniff the real format, so
+## files can be shrunk to WebP (tools/webp_convert.gd) while keeping their .png name.
+static func _load_img(p: String) -> Image:
+	if not (OS.has_feature("web") or OS.has_feature("android")):
+		return Image.load_from_file(ProjectSettings.globalize_path(p))
+	var b := FileAccess.get_file_as_bytes(p)
+	if b.size() < 12:
+		return null
+	var img := Image.new()
+	var err := ERR_FILE_UNRECOGNIZED
+	if b[0] == 0x52 and b[1] == 0x49 and b[8] == 0x57:  # "RIFF....WEBP"
+		err = img.load_webp_from_buffer(b)
+	elif b[0] == 0x89:  # PNG signature
+		err = img.load_png_from_buffer(b)
+	elif b[0] == 0xFF:  # JPEG
+		err = img.load_jpg_from_buffer(b)
+	return img if err == OK else null
+
+
 static func headless() -> bool:
 	return DisplayServer.get_name() == "headless"
 
@@ -89,7 +108,7 @@ static func _src_path(path: String) -> String:
 ## {"img","sil"(optional white-RGB copy, same alpha),"rect","front"(optional)}.
 static func _prep(path: String, baked: bool, want_sil := false, want_front := false, sil_only := false) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
-	var img := Image.load_from_file(_abs(_src_path(path)))
+	var img := _load_img(_src_path(path))
 	if OS.get_environment("EG_ASSETLOG") != "":
 		print("ASSET ", _src_path(path))
 	_tick("decode", t0)

@@ -27,3 +27,11 @@ platform android-36) and a debug keystore, set in Godot's Editor Settings under 
 ## Touch controls
 Shown only on touch devices. Left: movement stick. Right: J/K/L attacks, Tag, Assist, Super, plus a pause button.
 Control art: CC0 "Simple Mobile Joystick Pack" by Romain Melas (see `assets/ui/touch/CREDITS.txt`).
+
+## Phone fixes (loading and screen fit)
+- Images are shrunk to lossy WebP at build time (`tools/webp_convert.gd`, files keep their `.png` names; `Sprites._load_img`
+  reads the real format). The browser download dropped from about 96 MB to about 33 MB, and the APK from 122 MB to 58 MB.
+- On touch devices the first tap asks the browser for full screen and locks landscape. The page uses a dynamic viewport height
+  and a proper viewport meta tag. The installed web app opens fullscreen and landscape (it was wrongly set to portrait).
+- The picture stays 16:9, so very wide phones show thin black bars at the sides.
+- iPhone Safari does not allow the full-screen request for web pages; use "Add to Home Screen" for a full-screen app.

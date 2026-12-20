@@ -44,10 +44,22 @@ foreach ($d in $dirs.Keys) {
   foreach ($j in Get-ChildItem (Join-Path $root $base) -Filter *.json -ErrorAction SilentlyContinue) { Stage-File ($j.FullName.Substring($root.Path.Length + 1)) }
 }
 Stage-File 'assets\stages\floors.json'
+# Shrink PNGs to lossy WebP (same .png name; Sprites._load_img sniffs the real format). Runs in a throwaway project.
+$conv = Join-Path $root 'build\conv_project'
+Remove-Item $conv -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $conv | Out-Null
+Set-Content "$conv\project.godot" "config_version=5`n[application]`nconfig/name=`"conv`"`n" -Encoding ascii
+Copy-Item "$root\tools\webp_convert.gd" "$conv\webp_convert.gd"
+$env:EG_STAGE = $stage
+& $Godot --headless --path $conv -s res://webp_convert.gd 2>&1 | Select-String 'WEBP|ERROR'
 # "keep" importer: ship image/audio/font files byte-for-byte (the game decodes them itself at runtime)
 Get-ChildItem "$stage\assets" -Recurse -File -Include *.png, *.jpg, *.wav, *.ogg, *.mp3, *.ttf | ForEach-Object {
   Set-Content -Path "$($_.FullName).import" -Value "[remap]`n`nimporter=`"keep`"`n" -Encoding ascii
 }
+
+# Phone fit: proper viewport, 100dvh canvas area, and on touch devices go fullscreen + lock landscape on the first tap.
+$headInclude = '<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover\"><meta name=\"mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><style>html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#000;overscroll-behavior:none;touch-action:none}</style><script>(function(){if(!matchMedia(''(pointer:coarse)'').matches)return;var d=false;function go(){if(d)return;var e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(!f)return;d=true;var p;try{p=f.call(e)}catch(x){d=false;return}Promise.resolve(p).then(function(){if(screen.orientation&&screen.orientation.lock)screen.orientation.lock(''landscape'').catch(function(){})}).catch(function(){d=false})}document.addEventListener(''fullscreenchange'',function(){if(!document.fullscreenElement)d=false});addEventListener(''touchend'',go,{passive:true});addEventListener(''click'',go)})();</script>'
+$headInclude = $headInclude -replace "''", "'"
 
 if ($Target -eq 'web') {
 @'
@@ -77,20 +89,20 @@ vram_texture_compression/for_desktop=true
 vram_texture_compression/for_mobile=false
 html/export_icon=true
 html/custom_html_shell=""
-html/head_include=""
+html/head_include="HEADINC"
 html/canvas_resize_policy=2
 html/focus_canvas_on_start=true
 html/experimental_virtual_keyboard=true
 progressive_web_app/enabled=true
 progressive_web_app/ensure_cross_origin_isolation_headers=true
 progressive_web_app/offline_page=""
-progressive_web_app/display=1
-progressive_web_app/orientation=2
+progressive_web_app/display=0
+progressive_web_app/orientation=1
 progressive_web_app/icon_144x144=""
 progressive_web_app/icon_180x180=""
 progressive_web_app/icon_512x512=""
 progressive_web_app/background_color=Color(0.1, 0.1, 0.14, 1)
-'@ | Set-Content "$stage\export_presets.cfg" -Encoding ascii
+'@.Replace('HEADINC', $headInclude) | Set-Content "$stage\export_presets.cfg" -Encoding ascii
   & $Godot --headless --path $stage --import 2>&1 | Select-Object -Last 3
   & $Godot --headless --path $stage --export-release "Web" "$out\index.html" 2>&1 | Select-Object -Last 8
 @'
